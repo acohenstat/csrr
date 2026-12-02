@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use csrr in your research, please cite this software and the foundational methodology paper."
+title: "csrr: Complex-Shifted Regularized Regression"
+version: 0.1.0
+date-released: 2026-12-01
+type: software
+authors:
+  - family-names: Cohen
+    given-names: Achraf
+  - family-names: Kuo
+    given-names: L. H.
+repository-code: "https://github.com/acohenstat/csrr"
+url: "https://github.com/acohenstat/csrr"
+license: MIT
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Kuo
+      given-names: L. H.
+    - family-names: Cohen
+      given-names: Achraf
+  title: "Complex-Shifted Regularized Regression for Ill-Conditioned and Rank-Deficient Linear Models"
+  year: 2026
+  doi: "10.48550/arXiv.2611.38460"
+  url: "https://arxiv.org/abs/2611.38460"
