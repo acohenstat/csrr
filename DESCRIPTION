@@ -1,7 +1,7 @@
 Package: csrr
 Type: Package
 Title: Complex-Shifted Regularized Regression
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: c(
     person("Achraf", "Cohen", email = "acohen@uwf.edu",
            role = c("aut", "cre")),
