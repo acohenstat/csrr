@@ -1,0 +1,28 @@
+Package: csrr
+Type: Package
+Title: Complex-Shifted Regularized Regression
+Version: 0.1.0
+Authors@R: c(
+    person("Achraf", "Cohen", email = "acohen@uwf.edu",
+           role = c("aut", "cre")),
+    person("L. H.", "Kuo", role = "aut")
+    )
+Description: Fits complex-shifted regularized regression (CSRR) models
+    for ill-conditioned and rank-deficient linear systems. Provides the real
+    and imaginary estimator components, exact retained-suppressed spectral
+    decomposition, suppression diagnostics, regularization paths,
+    cross-validation, benchmarking, and known-truth simulation tools.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Depends: R (>= 4.1.0)
+Imports:
+    stats
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown,
+    faraway,
+    pls
+Config/testthat/edition: 3

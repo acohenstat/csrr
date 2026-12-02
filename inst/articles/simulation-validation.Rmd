@@ -1,0 +1,202 @@
+---
+title: "Known-Truth Simulation Validation for CSRR"
+author: "csrr package"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Known-Truth Simulation Validation for CSRR}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5
+)
+```
+
+## Purpose
+
+This vignette demonstrates how to validate the CSRR retained--suppressed
+decomposition and suppression diagnostics when the true spectral regression
+coefficients are known.
+
+The package does not hide the definition of the simulation parameter
+\(\eta\). Instead, the user supplies a function mapping \(\eta\) to the true
+spectral coefficient vector.
+
+## Design spectrum
+
+```{r spectrum}
+library(csrr)
+
+d <- exp(seq(log(100), log(0.1), length.out = 20))
+W <- weak_spectral_set(d, fraction = 0.25)
+
+d
+W
+```
+
+## An explicit eta definition
+
+For this package demonstration, define \(\eta\in[0,1]\) to be the fraction of
+the squared Euclidean norm of the true spectral coefficient vector allocated
+to the weak subspace:
+
+\[
+\frac{
+\sum_{j\in W}\theta_j^2
+}{
+\sum_{j=1}^{r}\theta_j^2
+}
+=
+\eta.
+\]
+
+This is an explicit simulation convention for the package example; it should
+not be interpreted as the definition used in any manuscript unless the same
+definition is stated there.
+
+```{r eta-definition}
+theta_fun <- function(eta, d, W) {
+  allocate_csrr_signal(
+    d = d,
+    W = W,
+    eta = eta,
+    signal_norm = 3
+  )
+}
+
+theta0 <- theta_fun(0, d, W)
+theta1 <- theta_fun(1, d, W)
+
+sum(theta0[W]^2) / sum(theta0^2)
+sum(theta1[W]^2) / sum(theta1^2)
+```
+
+## Population target
+
+For fixed \(\theta\), \(d_j\), \(\mu\), and error variance
+\(\sigma_\varepsilon^2\), the population suppressed-signal and
+suppressed-noise energies are
+
+\[
+S_W(\mu)
+=
+\sum_{j\in W}
+a_{\mu,j}^2\theta_j^2
+\]
+
+and
+
+\[
+N_W(\mu)
+=
+\sum_{j\in W}
+a_{\mu,j}^2
+\frac{\sigma_\varepsilon^2}{d_j},
+\]
+
+where
+
+\[
+a_{\mu,j}
+=
+\frac{\mu^2}{d_j^2+\mu^2}.
+\]
+
+The population suppressed-signal share is
+
+\[
+\pi_W^*(\mu)
+=
+\frac{S_W(\mu)}
+{S_W(\mu)+N_W(\mu)}.
+\]
+
+```{r truth}
+theta <- theta_fun(0.5, d, W)
+
+csrr_truth_diagnostics(
+  theta = theta,
+  d = d,
+  mu = 1,
+  sigma2 = 1,
+  W = W
+)
+```
+
+## One known-truth simulation
+
+```{r one-simulation}
+sim <- simulate_csrr_data(
+  n = 100,
+  d = d,
+  theta = theta,
+  sigma = 1,
+  seed = 20261014
+)
+
+evaluate_csrr_simulation(
+  sim = sim,
+  mu = 1,
+  W = W
+)
+```
+
+The output reports both the observable diagnostics
+\(\omega_W\), \(\widehat{\pi}_W\), and \(\psi_W\) and the known population
+quantities \(S_W\), \(N_W\), and \(\pi_W^*\).
+
+## Monte Carlo study
+
+```{r monte-carlo}
+study <- run_csrr_simulation(
+  eta = c(0, 0.25, 0.5, 0.75, 1),
+  n = 100,
+  d = d,
+  W = W,
+  mu = 1,
+  sigma = 1,
+  theta_fun = theta_fun,
+  reps = 100,
+  seed = 20261014
+)
+
+summary(study)
+```
+
+Replicate-level results are available as
+
+```{r replicate-output}
+head(tidy_csrr(study, level = "replicates"))
+```
+
+and condition-level summaries as
+
+```{r summary-output}
+tidy_csrr(study)
+```
+
+## Numerical identity validation
+
+Every replicate records the numerical errors for the spectral
+retained--suppressed identity, the coefficient-space identity, and the
+residual-score identity. These should remain near machine precision when the
+implementation is operating correctly.
+
+```{r identity}
+max(
+  study$replicates$identity_error_spectral,
+  study$replicates$identity_error_coefficient,
+  study$replicates$identity_error_residual_score
+)
+```
+
+## Reproducibility record
+
+```{r session-info}
+sessionInfo()
+```

@@ -1,0 +1,207 @@
+---
+title: "CSRR on the Tecator Near-Infrared Spectroscopy Data"
+author: "csrr package"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{CSRR on the Tecator Near-Infrared Spectroscopy Data}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5
+)
+
+has_faraway <- requireNamespace("faraway", quietly = TRUE)
+has_pls <- requireNamespace("pls", quietly = TRUE)
+knitr::opts_chunk$set(eval = has_faraway && has_pls)
+```
+
+## Overview
+
+This vignette reproduces the CSRR portion of the Tecator analysis used to
+illustrate the retained--suppressed decomposition. The data contain 215 meat
+samples, 100 near-infrared absorbance measurements, and laboratory-measured
+fat content.
+
+The analysis uses observations 1--172 as the development sample and
+observations 173--215 as an untouched test sample. All tuning is conducted on
+the development sample.
+
+```{r data}
+data("meatspec", package = "faraway")
+
+X <- as.matrix(faraway::meatspec[, paste0("V", 1:100)])
+y <- faraway::meatspec$fat
+
+development <- 1:172
+test <- 173:215
+
+X_dev <- X[development, , drop = FALSE]
+y_dev <- y[development]
+
+X_test <- X[test, , drop = FALSE]
+y_test <- y[test]
+```
+
+## Shared repeated cross-validation
+
+The manuscript comparison uses the same repeated fold assignments for CSRR,
+ridge regression, PCR, and PLS. This is important because differences between
+methods should not be confounded with different resampling partitions.
+
+CSRR is tuned using
+
+\[
+\mu_{\mathrm{ratio}}
+=
+\frac{\mu}{\operatorname{median}(d)},
+\]
+
+and ridge is tuned analogously using
+\(\lambda/\operatorname{median}(d)\). PCR and PLS are tuned by their number
+of retained components.
+
+```{r benchmark}
+library(csrr)
+
+ratio_grid <- 10^seq(-4, 4, length.out = 121)
+
+bench <- benchmark_csrr(
+  x = X_dev,
+  y = y_dev,
+  x_test = X_test,
+  y_test = y_test,
+  mu_ratio = ratio_grid,
+  ridge_ratio = ratio_grid,
+  max_pcr = 30,
+  max_pls = 30,
+  k = 10,
+  repeats = 5,
+  seed = 20261013,
+  intercept = TRUE,
+  standardize = FALSE,
+  include_pls = TRUE,
+  bootstrap_B = 2000
+)
+
+bench$cv_summary
+```
+
+The object `bench$folds` contains the shared fold assignments, and
+`bench$cv$CSRR$folds` is the same object used by CSRR tuning.
+
+
+## Formula interface
+
+The selected CSRR model can also be refit through the standard R modeling
+interface.
+
+```{r formula-interface}
+dev_data <- faraway::meatspec[development, ]
+
+fit_formula <- csrr(
+  fat ~ .,
+  data = dev_data,
+  mu = bench$cv$CSRR$mu_min
+)
+
+head(coef(fit_formula))
+```
+
+The formula and matrix interfaces call the same underlying CSRR estimator.
+
+## Held-out performance
+
+The test observations remain untouched until all method-specific tuning is
+complete.
+
+```{r held-out}
+bench$test_summary
+```
+
+The table reports RMSE, MAE, \(R^2\), and the selected model complexity.
+For CSRR and ridge, complexity is the corresponding effective degrees of
+freedom. For PCR and PLS, complexity is the selected number of components.
+
+## Paired held-out RMSE contrasts
+
+Because the same 43 test observations are predicted by every method, pairwise
+uncertainty is summarized using a paired percentile bootstrap of the fixed
+held-out predictions.
+
+```{r bootstrap}
+bench$bootstrap
+```
+
+The contrast is defined as
+
+\[
+\mathrm{RMSE}_{\mathrm{CSRR}}
+-
+\mathrm{RMSE}_{\mathrm{comparator}}.
+\]
+
+Intervals containing zero do not support a strong held-out prediction
+difference under the observed test sample.
+
+## CSRR suppression diagnostics
+
+```{r suppression}
+fit <- bench$cv$CSRR$fit_min
+
+diag <- suppression_diagnostics(
+  fit,
+  fraction = 0.25
+)
+
+diag
+```
+
+The weak subspace is defined as the bottom 25% of the nonzero eigenvalues of
+the development design. The returned quantities are `D_W`, `LS_energy_W`,
+`Nhat_W`, `omega_W`, `pi_hat_W`, and `psi_W`.
+
+The diagnostics are descriptive. In the current package version,
+`pi_hat_W` and `psi_W` are not hypothesis tests, posterior probabilities, or
+formal confidence statements.
+
+## Suppression path
+
+```{r suppression-path}
+sp <- suppression_path(
+  bench$cv$CSRR$path,
+  fraction = 0.25
+)
+
+plot(sp, metric = "all")
+```
+
+## Effective degrees of freedom
+
+```{r effective-df}
+plot(bench$cv$CSRR$path, what = "df")
+
+c(
+  CSRR = effective_df(bench$cv$CSRR$fit_min),
+  Ridge = bench$cv$Ridge$selected$effective_df,
+  PCR_components = bench$cv$PCR$selected$components,
+  PLS_components = bench$cv$PLS$selected_components
+)
+```
+
+## Numerical identities
+
+```{r identities}
+fit$identity_error
+```
+
+## Reproducibility record
+
+```{r session-info}
+sessionInfo()
+```

@@ -1,0 +1,27 @@
+citHeader("To cite csrr in publications, use:")
+
+bibentry(
+  bibtype = "Manual",
+  title = "csrr: Complex-Shifted Regularized Regression",
+  author = c(
+    person("Achraf", "Cohen"),
+    person("L. H.", "Kuo")
+  ),
+  year = "2026",
+  note = "R package version 0.1.0",
+  url = "PACKAGE_URL_PLACEHOLDER"
+)
+
+bibentry(
+  bibtype = "Article",
+  title = "Complex-Shifted Regularized Regression for Ill-Conditioned and Rank-Deficient Linear Models",
+  author = c(
+    person("L. H.", "Kuo"),
+    person("Achraf", "Cohen")
+  ),
+  year = "2026",
+  journal = "arXiv",
+  volume = "arXiv:2611.38460",
+  doi = "10.48550/arXiv.2611.38460",
+  url = "https://arxiv.org/abs/2611.38460"
+)
