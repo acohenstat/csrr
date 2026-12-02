@@ -1,7 +1,8 @@
 # csrr 0.1.0
 
-First public release candidate.
+First public release.
 
+- Final repository metadata set to `https://github.com/acohenstat/csrr`.
 - Maintainer email set to Achraf Cohen's University of West Florida address.
 - Package authorship metadata lists Achraf Cohen first as creator/maintainer and L. H. Kuo as co-author; the foundational arXiv paper retains Kuo & Cohen authorship.
 - Promoted the clean `0.0.7.4` development build to `0.1.0`.
